@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Medicine Inventory{% endblock %}
+{% block page_heading %}Pharmacy Medicine Inventory{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h2 class="h5 fw-bold mb-0">Medicine Catalog & Batch Stock</h2>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('inventory.alerts') }}" class="btn btn-outline-warning btn-sm"><i class="bi bi-exclamation-triangle me-1"></i>Alerts</a>
+    <a href="{{ url_for('inventory.distribute_medicine') }}" class="btn btn-outline-success btn-sm"><i class="bi bi-bag-plus me-1"></i>Dispense</a>
+    {% if current_user.role == 'admin' %}
+    <a href="{{ url_for('inventory.create_medicine') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Medicine</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="chms-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Search</label>
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Name, generic, code...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Category</label>
+      <select name="category" class="form-select form-select-sm">
+        <option value="">All Categories</option>
+        {% for c in categories %}
+        <option value="{{ c }}" {% if category == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Stock Filter</label>
+      <select name="stock_filter" class="form-select form-select-sm">
+        <option value="">All Stock</option>
+        <option value="low" {% if stock_filter == 'low' %}selected{% endif %}>Low Stock Only</option>
+        <option value="expired" {% if stock_filter == 'expired' %}selected{% endif %}>Has Expired Batch</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary btn-sm flex-fill">Filter</button>
+      <a href="{{ url_for('inventory.list_medicines') }}" class="btn btn-light border btn-sm">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="chms-card">
+  <div class="table-responsive">
+    <table class="table table-chms">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Medicine & Generic</th>
+          <th>Category</th>
+          <th>Usable Stock</th>
+          <th>Min Level</th>
+          <th>Nearest Expiry</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in medicines %}
+        <tr>
+          <td class="fw-semibold">{{ m.medicine_code }}</td>
+          <td>
+            <div class="fw-semibold">{{ m.name }}</div>
+            <div class="text-muted small">{{ m.generic_name }} {% if m.manufacturer %}• {{ m.manufacturer }}{% endif %}</div>
+          </td>
+          <td class="small">{{ m.category }}</td>
+          <td class="fw-bold">{{ m.usable_stock }} {{ m.unit }}</td>
+          <td class="small text-muted">{{ m.minimum_stock_level }} {{ m.unit }}</td>
+          <td class="small">{{ m.nearest_expiry.strftime('%d-%b-%Y') if m.nearest_expiry else 'None' }}</td>
+          <td>
+            {% if m.is_low_stock %}<span class="badge badge-soft-danger">Low Stock</span>
+            {% else %}<span class="badge badge-soft-success">In Stock</span>{% endif %}
+            {% if m.expired_stock > 0 %}<span class="badge badge-soft-warning">{{ m.expired_stock }} Expired</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('inventory.medicine_detail', med_id=m.id) }}" class="btn btn-sm btn-light border">Batches & Stock</a>
+            {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('inventory.edit_medicine', med_id=m.id) }}" class="btn btn-sm btn-light border"><i class="bi bi-pencil"></i></a>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty-state"><i class="bi bi-capsule"></i>No medicines found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

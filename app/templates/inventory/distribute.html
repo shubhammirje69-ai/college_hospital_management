@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Distribute Medicine{% endblock %}
+{% block page_heading %}Patient Medicine Distribution{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 mx-auto" style="max-width: 820px;">
+  <h2 class="h5 fw-bold mb-0">Dispense Medicine to Patient</h2>
+  <a href="{{ url_for('inventory.distributions_history') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-clock-history me-1"></i>Distribution History</a>
+</div>
+
+<div class="chms-card mx-auto" style="max-width: 820px;">
+  <div class="chms-card-header">
+    <h3 class="chms-card-title"><i class="bi bi-bag-plus-fill me-2 text-primary"></i>Transactional Pharmacy Dispensing</h3>
+  </div>
+  <div class="p-4">
+    <div class="alert alert-info small mb-3">
+      <i class="bi bi-shield-check me-1"></i>Only non-expired batches with positive stock are eligible. Stock balances and audit logs update atomically.
+    </div>
+    <form method="post" novalidate data-loading>
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-12">
+          {{ form.patient_id.label(class="form-label small fw-semibold") }}
+          {{ form.patient_id(class="form-select", id="distPatientSel") }}
+        </div>
+        <div class="col-md-6">
+          {{ form.visit_id.label(class="form-label small fw-semibold") }}
+          {{ form.visit_id(class="form-select", id="distVisitSel") }}
+        </div>
+        <div class="col-md-6">
+          {{ form.prescription_id.label(class="form-label small fw-semibold") }}
+          {{ form.prescription_id(class="form-select", id="distRxSel") }}
+        </div>
+        <div class="col-md-8">
+          {{ form.batch_id.label(class="form-label small fw-semibold") }}
+          {{ form.batch_id(class="form-select") }}
+        </div>
+        <div class="col-md-4">
+          {{ form.quantity.label(class="form-label small fw-semibold") }}
+          {{ form.quantity(class="form-control", min="1", value="1") }}
+        </div>
+        <div class="col-12">
+          {{ form.notes.label(class="form-label small fw-semibold") }}
+          {{ form.notes(class="form-control", placeholder="Dispensing instructions or remarks") }}
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Confirm & Dispense</button>
+        <a href="{{ url_for('inventory.list_medicines') }}" class="btn btn-light border">Back to Inventory</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const patSel = document.getElementById('distPatientSel');
+const visitSel = document.getElementById('distVisitSel');
+const rxSel = document.getElementById('distRxSel');
+
+patSel.addEventListener('change', async () => {
+  const pid = patSel.value;
+  if (!pid) return;
+  try {
+    const resp = await fetch(`/inventory/api/patient/${pid}/context`);
+    const data = await resp.json();
+    visitSel.innerHTML = '<option value="0">-- None --</option>';
+    data.visits.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.id;
+      opt.textContent = v.label;
+      visitSel.appendChild(opt);
+    });
+    rxSel.innerHTML = '<option value="0">-- None --</option>';
+    data.prescriptions.forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r.id;
+      opt.textContent = r.label;
+      rxSel.appendChild(opt);
+    });
+  } catch (e) {}
+});
+</script>
+{% endblock %}

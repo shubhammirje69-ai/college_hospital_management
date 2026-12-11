@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page_heading %}Account Profile & Security{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="chms-card p-4">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-person-badge"></i></div>
+        <div>
+          <h2 class="h5 fw-bold mb-0">{{ current_user.full_name }}</h2>
+          <span class="badge badge-soft-primary">{{ current_user.role_label }}</span>
+        </div>
+      </div>
+      <dl class="row small mb-0">
+        <dt class="col-4 text-muted">Username</dt>
+        <dd class="col-8">@{{ current_user.username }}</dd>
+        <dt class="col-4 text-muted">Email</dt>
+        <dd class="col-8">{{ current_user.email }}</dd>
+        <dt class="col-4 text-muted">Status</dt>
+        <dd class="col-8"><span class="badge badge-soft-success">Active</span></dd>
+        <dt class="col-4 text-muted">Last Sign-In</dt>
+        <dd class="col-8">{{ current_user.last_login_at.strftime('%d-%b-%Y %H:%M') if current_user.last_login_at else 'Current session' }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="chms-card">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title">Change Password</h3>
+      </div>
+      <div class="p-4">
+        <form method="post" novalidate data-loading>
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            {{ form.current_password.label(class="form-label small fw-semibold") }}
+            {{ form.current_password(class="form-control" + (" is-invalid" if form.current_password.errors else "")) }}
+            {% for e in form.current_password.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              {{ form.new_password.label(class="form-label small fw-semibold") }}
+              {{ form.new_password(class="form-control" + (" is-invalid" if form.new_password.errors else "")) }}
+              {% for e in form.new_password.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              {{ form.confirm_password.label(class="form-label small fw-semibold") }}
+              {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else "")) }}
+              {% for e in form.confirm_password.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-key me-1"></i>Update Password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

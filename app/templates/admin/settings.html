@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}System Settings{% endblock %}
+{% block page_heading %}Health Centre System Settings{% endblock %}
+
+{% block content %}
+<div class="chms-card mx-auto" style="max-width: 720px;">
+  <div class="chms-card-header">
+    <h2 class="chms-card-title"><i class="bi bi-gear me-2 text-primary"></i>Health Centre & Prescription Header Configuration</h2>
+  </div>
+  <div class="p-4">
+    <form method="post" novalidate data-loading>
+      {{ form.hidden_tag() }}
+      <div class="mb-3">
+        {{ form.health_centre_name.label(class="form-label small fw-semibold") }}
+        {{ form.health_centre_name(class="form-control" + (" is-invalid" if form.health_centre_name.errors else "")) }}
+        {% for e in form.health_centre_name.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="mb-3">
+        {{ form.college_name.label(class="form-label small fw-semibold") }}
+        {{ form.college_name(class="form-control" + (" is-invalid" if form.college_name.errors else "")) }}
+        {% for e in form.college_name.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          {{ form.health_centre_phone.label(class="form-label small fw-semibold") }}
+          {{ form.health_centre_phone(class="form-control" + (" is-invalid" if form.health_centre_phone.errors else "")) }}
+          {% for e in form.health_centre_phone.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          {{ form.health_centre_email.label(class="form-label small fw-semibold") }}
+          {{ form.health_centre_email(class="form-control" + (" is-invalid" if form.health_centre_email.errors else "")) }}
+          {% for e in form.health_centre_email.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+      </div>
+      <div class="mb-4">
+        {{ form.health_centre_address.label(class="form-label small fw-semibold") }}
+        {{ form.health_centre_address(class="form-control" + (" is-invalid" if form.health_centre_address.errors else "")) }}
+        {% for e in form.health_centre_address.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+      </div>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save Settings</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

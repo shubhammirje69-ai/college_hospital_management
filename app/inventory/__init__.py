@@ -1,0 +1,7 @@
+"""Pharmacy inventory and patient medicine distribution blueprint."""
+
+from flask import Blueprint
+
+inventory_bp = Blueprint("inventory", __name__, url_prefix="/inventory")
+
+from app.inventory import routes  # noqa: E402, F401

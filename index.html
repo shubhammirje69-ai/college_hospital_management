@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>College Hospital Management System (CHMS)</title>
+  <style>
+    :root {
+      --chms-primary: #2563EB;
+      --chms-primary-dark: #1D4ED8;
+      --chms-primary-soft: #EFF6FF;
+      --chms-navy: #0F172A;
+      --chms-navy-light: #1E293B;
+      --chms-bg: #F8FAFC;
+      --chms-card: #FFFFFF;
+      --chms-border: #E2E8F0;
+      --chms-text: #0F172A;
+      --chms-muted: #64748B;
+      --chms-success: #16A34A;
+      --chms-warning: #D97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--chms-bg);
+      color: var(--chms-text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* Top Navigation */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: #F8FAFC;
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563EB, #3B82F6);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: #94A3B8;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      font-size: 0.9rem;
+      color: #CBD5E1;
+    }
+
+    .nav-links a:hover {
+      color: #FFFFFF;
+    }
+
+    .nav-cta {
+      background: var(--chms-primary);
+      color: #FFFFFF !important;
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: background-color 0.2s;
+    }
+
+    .nav-cta:hover {
+      background: var(--chms-primary-dark);
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, var(--chms-navy) 0%, #172554 100%);
+      color: #FFFFFF;
+      padding: 4.5rem 0 4rem;
+      border-bottom: 1px solid var(--chms-border);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      color: #BFDBFE;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.9rem, 3.5vw, 2.75rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.85rem;
+    }
+
+    .hero-tagline {
+      font-size: 1.05rem;
+      color: #93C5FD;
+      font-weight: 500;
+      margin-bottom: 1rem;
+    }
+
+    .hero-desc {
+      color: #CBD5E1;
+      max-width: 600px;
+      margin-bottom: 1.75rem;
+      font-size: 0.98rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.7rem 1.2rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: var(--chms-primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--chms-primary-dark);
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #FFFFFF;
+    }
+
+    .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .hero-panel {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 1.5rem;
+    }
+
+    .hero-panel h2 {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #93C5FD;
+      margin-bottom: 1rem;
+    }
+
+    .metric-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.85rem;
+    }
+
+    .metric-box {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 0.9rem;
+    }
+
+    .metric-num {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .metric-label {
+      font-size: 0.78rem;
+      color: #94A3B8;
+    }
+
+    /* Sections */
+    section {
+      padding: 3.75rem 0;
+    }
+
+    .section-head {
+      margin-bottom: 2rem;
+    }
+
+    .section-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--chms-primary);
+      margin-bottom: 0.35rem;
+    }
+
+    .section-title {
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 0.45rem;
+    }
+
+    .section-subtitle {
+      color: var(--chms-muted);
+      max-width: 680px;
+      font-size: 0.97rem;
+    }
+
+    /* Cards & Grids */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--chms-card);
+      border: 1px solid var(--chms-border);
+      border-radius: 14px;
+      padding: 1.4rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--chms-primary-soft);
+      color: var(--chms-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      margin-bottom: 0.9rem;
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .card p {
+      font-size: 0.9rem;
+      color: var(--chms-muted);
+    }
+
+    /* Role Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .tab-btn {
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--chms-border);
+      background: #FFFFFF;
+      color: var(--chms-text);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--chms-primary);
+      border-color: var(--chms-primary);
+      color: #FFFFFF;
+    }
+
+    .role-panel {
+      display: none;
+      background: #FFFFFF;
+      border: 1px solid var(--chms-border);
+      border-radius: 14px;
+      padding: 1.5rem;
+    }
+
+    .role-panel.active {
+      display: block;
+    }
+
+    .role-list {
+      margin-top: 0.85rem;
+      padding-left: 1.2rem;
+      color: #334155;
+      font-size: 0.93rem;
+    }
+
+    .role-list li {
+      margin-bottom: 0.4rem;
+    }
+
+    /* Tech badges & code */
+    .badge-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    .tech-badge {
+      background: #F1F5F9;
+      border: 1px solid var(--chms-border);
+      color: #1E293B;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.35rem 0.7rem;
+      border-radius: 8px;
+    }
+
+    pre {
+      background: var(--chms-navy);
+      color: #E2E8F0;
+      border-radius: 12px;
+      padding: 1.15rem;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      margin-top: 0.75rem;
+    }
+
+    /* Subscribe Section */
+    .subscribe-card {
+      background: linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%);
+      border: 1px solid #BFDBFE;
+      border-radius: 16px;
+      padding: 2rem;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    .subscribe-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
+    .subscribe-form input[type="email"] {
+      flex: 1 1 220px;
+      padding: 0.72rem 0.95rem;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      font-size: 0.94rem;
+      outline: none;
+    }
+
+    .subscribe-form input[type="email"]:focus {
+      border-color: var(--chms-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .form-status {
+      width: 100%;
+      font-size: 0.86rem;
+      color: var(--chms-success);
+      font-weight: 500;
+      min-height: 1.2rem;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--chms-navy);
+      color: #94A3B8;
+      padding: 2.25rem 0;
+      font-size: 0.86rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .footer-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .footer-title {
+      color: #FFFFFF;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid,
+      .subscribe-card,
+      .grid-3,
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-icon" aria-hidden="true">+</span>
+        <span>
+          CHMS
+          <span class="brand-sub">Engineering College Health Centre</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#modules">Modules</a>
+        <a href="#roles">User Roles</a>
+        <a href="#architecture">Tech Stack</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#subscribe" class="nav-cta">Subscribe</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="pill">VTU 5th-Semester CSBS Mini-Project</span>
+          <h1>College Hospital Management System</h1>
+          <p class="hero-tagline">Smart Healthcare. Digital Records. Better Campus Care.</p>
+          <p class="hero-desc">
+            A modular, role-based Flask web application built for an engineering college health centre —
+            digitizing student, staff, and visitor records, QR-based lookup, conflict-checked appointments,
+            clinical consultations, A4 PDF prescriptions, and batch-level pharmacy inventory.
+          </p>
+          <div class="hero-actions">
+            <a href="http://127.0.0.1:5000" class="btn btn-primary" target="_blank" rel="noopener">
+              Launch Local CHMS App
+            </a>
+            <a href="#quickstart" class="btn btn-outline">
+              Setup &amp; Demo Credentials
+            </a>
+          </div>
+        </div>
+
+        <aside class="hero-panel" aria-label="System Highlights">
+          <h2>System Snapshot</h2>
+          <div class="metric-list">
+            <div class="metric-box">
+              <div class="metric-num">9</div>
+              <div class="metric-label">Flask Blueprints</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-num">14</div>
+              <div class="metric-label">Relational DB Tables</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-num">3</div>
+              <div class="metric-label">RBAC User Roles</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-num">A4 PDF</div>
+              <div class="metric-label">Rx &amp; Report Exports</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Core Modules -->
+    <section id="modules">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Core Modules</div>
+          <h2 class="section-title">End-to-End Campus Clinical &amp; Pharmacy Workflow</h2>
+          <p class="section-subtitle">
+            Every module in <code>app/</code> enforces role-based access control, CSRF protection, and audit logging.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-icon">01</div>
+            <h3>Patients &amp; QR Lookup</h3>
+            <p>
+              Register Students (USN), Teaching/Non-Teaching Staff (Employee ID), and Visitors with duplicate prevention
+              and opaque-token QR codes for rapid emergency lookup.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">02</div>
+            <h3>Appointments &amp; Walk-Ins</h3>
+            <p>
+              Schedule doctor slots with automatic overlap conflict checks, check in arriving patients, or record
+              immediate walk-in visits at reception.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">03</div>
+            <h3>Consultations &amp; Vitals</h3>
+            <p>
+              Record patient vitals, chief complaints, clinical observations, and diagnoses linked directly to each
+              visit and medical history timeline.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">04</div>
+            <h3>Digital Prescriptions</h3>
+            <p>
+              Create multi-medicine prescriptions with Draft/Finalized locks, versioned amendments, and downloadable
+              A4 ReportLab PDF slips.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">05</div>
+            <h3>Batch Pharmacy Inventory</h3>
+            <p>
+              Track medicine batches and expiry dates, block expired stock dispensing, prevent negative quantities via
+              atomic transactions, and monitor low-stock alerts.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">06</div>
+            <h3>Analytics &amp; Audit Logs</h3>
+            <p>
+              Database-driven Chart.js operations dashboard, instant CSV/PDF reports, and security audit trails for
+              administrative oversight.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Roles -->
+    <section id="roles" style="background: #FFFFFF; border-top: 1px solid var(--chms-border); border-bottom: 1px solid var(--chms-border);">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Access Control</div>
+          <h2 class="section-title">Role-Based Permissions</h2>
+          <p class="section-subtitle">Select a role to view its permitted workflows in CHMS.</p>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="CHMS User Roles">
+          <button type="button" class="tab-btn active" data-role="admin">Administrator</button>
+          <button type="button" class="tab-btn" data-role="doctor">Doctor</button>
+          <button type="button" class="tab-btn" data-role="reception">Receptionist / Hospital Staff</button>
+        </div>
+
+        <div id="role-admin" class="role-panel active">
+          <h3>Administrator (<code>admin</code>)</h3>
+          <ul class="role-list">
+            <li>Full access to the Health Centre Operations Dashboard and live KPI statistics.</li>
+            <li>Create, edit, and manage user accounts, doctor profiles, and system settings.</li>
+            <li>Manage pharmacy medicine catalog, batch stock-in, and stock/expiry alerts.</li>
+            <li>Review system-wide audit logs and export analytical CSV/PDF reports.</li>
+          </ul>
+        </div>
+
+        <div id="role-doctor" class="role-panel">
+          <h3>Doctor (<code>dr.ananya</code>, <code>dr.karthik</code>)</h3>
+          <ul class="role-list">
+            <li>View assigned and authorized patient medical histories and allergy alerts.</li>
+            <li>Conduct consultations and record vitals and clinical diagnoses.</li>
+            <li>Create, finalize, amend, and export A4 PDF digital prescriptions.</li>
+            <li>Access clinical reports and analytics.</li>
+          </ul>
+        </div>
+
+        <div id="role-reception" class="role-panel">
+          <h3>Receptionist / Staff (<code>reception</code>)</h3>
+          <ul class="role-list">
+            <li>Register new students, staff, and campus visitors and search existing records.</li>
+            <li>Perform privacy-preserving QR code lookups (basic patient details only).</li>
+            <li>Book appointments, check in scheduled patients, and log walk-in visits.</li>
+            <li>Handle counter medicine distribution against valid stock batches.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tech Stack & Database -->
+    <section id="architecture">
+      <div class="container grid-2">
+        <div class="card">
+          <div class="section-eyebrow">Architecture</div>
+          <h3>Technology Stack</h3>
+          <p>Built on a clean Flask application factory pattern (<code>app/__init__.py</code>) with modular blueprints.</p>
+          <div class="badge-group">
+            <span class="tech-badge">Python 3</span>
+            <span class="tech-badge">Flask</span>
+            <span class="tech-badge">Flask-SQLAlchemy</span>
+            <span class="tech-badge">Flask-Login</span>
+            <span class="tech-badge">Flask-WTF (CSRF)</span>
+            <span class="tech-badge">Flask-Migrate</span>
+            <span class="tech-badge">Bootstrap 5.3</span>
+            <span class="tech-badge">Chart.js 4</span>
+            <span class="tech-badge">ReportLab PDF</span>
+            <span class="tech-badge">qrcode + Pillow</span>
+            <span class="tech-badge">SQLite / MySQL</span>
+            <span class="tech-badge">Pytest</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-eyebrow">Data Layer</div>
+          <h3>Relational Schema (<code>app/models.py</code>)</h3>
+          <p>Normalized tables with foreign keys, unique constraints, and non-negative stock checks:</p>
+          <div class="badge-group">
+            <span class="tech-badge">users</span>
+            <span class="tech-badge">doctors</span>
+            <span class="tech-badge">patients</span>
+            <span class="tech-badge">appointments</span>
+            <span class="tech-badge">visits</span>
+            <span class="tech-badge">prescriptions</span>
+            <span class="tech-badge">prescription_items</span>
+            <span class="tech-badge">prescription_amendments</span>
+            <span class="tech-badge">medicines</span>
+            <span class="tech-badge">medicine_batches</span>
+            <span class="tech-badge">stock_movements</span>
+            <span class="tech-badge">medicine_distributions</span>
+            <span class="tech-badge">audit_logs</span>
+            <span class="tech-badge">system_settings</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section id="quickstart" style="padding-top: 0;">
+      <div class="container">
+        <div class="card">
+          <div class="section-eyebrow">Local Execution (Windows PowerShell)</div>
+          <h2 class="section-title" style="font-size: 1.4rem;">Run &amp; Test CHMS Locally</h2>
+          <p style="color: var(--chms-muted); font-size: 0.92rem;">
+            Seed demo data (default dev password <code>ChmsDemo@2026</code> for <code>admin</code>,
+            <code>dr.ananya</code>, <code>dr.karthik</code>, <code>reception</code>) or run without
+            <code>--seed</code> to use first-run admin setup at <code>/auth/setup</code>.
+          </p>
+<pre><code>.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python run.py --seed
+python run.py
+
+# Run automated test suite
+.\venv\Scripts\python.exe -m pytest -v</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Subscribe -->
+    <section id="subscribe" style="padding-top: 0;">
+      <div class="container">
+        <div class="subscribe-card">
+          <div>
+            <div class="section-eyebrow">Campus Health Alerts</div>
+            <h2 class="section-title" style="font-size: 1.5rem; margin-bottom: 0.35rem;">Subscribe to CHMS Updates</h2>
+            <p style="color: var(--chms-muted); font-size: 0.93rem;">
+              Subscribe for campus medical camp schedules, seasonal health advisories, and appointment reminder updates.
+            </p>
+          </div>
+          <form id="subscribeForm" class="subscribe-form">
+            <input
+              type="email"
+              id="subscribeEmail"
+              placeholder="Enter college or personal email"
+              aria-label="Email address"
+              required
+            />
+            <button type="submit" class="btn btn-primary">Subscribe</button>
+            <div id="subscribeStatus" class="form-status" aria-live="polite"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-grid">
+      <div>
+        <div class="footer-title">Engineering College Health Centre — CHMS</div>
+        <div>VTU Affiliated Engineering College • Campus Medical Wing, Academic Block Road, Karnataka</div>
+      </div>
+      <div>
+        <div>Phone: +91-80-23456789</div>
+        <div>Email: healthcentre@college.edu.in</div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Role switcher tabs
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const rolePanels = document.querySelectorAll(".role-panel");
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-role");
+        tabButtons.forEach((b) => b.classList.remove("active"));
+        rolePanels.forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        const panel = document.getElementById(`role-${target}`);
+        if (panel) panel.classList.add("active");
+      });
+    });
+
+    // Subscribe confirmation handler
+    const subscribeForm = document.getElementById("subscribeForm");
+    const subscribeEmail = document.getElementById("subscribeEmail");
+    const subscribeStatus = document.getElementById("subscribeStatus");
+
+    subscribeForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const email = subscribeEmail.value.trim();
+      if (!email) return;
+      subscribeStatus.textContent = `Subscribed ${email} for Campus Health Centre updates.`;
+      subscribeForm.reset();
+    });
+  </script>
+</body>
+</html>

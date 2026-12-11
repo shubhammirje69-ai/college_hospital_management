@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Stock & Expiry Alerts{% endblock %}
+{% block page_heading %}Pharmacy Stock & Expiry Alert Center{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="chms-card h-100">
+      <div class="chms-card-header">
+        <h2 class="chms-card-title text-danger"><i class="bi bi-exclamation-octagon-fill me-2"></i>Low-Stock Medicines ({{ low_stock|length }})</h2>
+      </div>
+      <div class="table-responsive">
+        {% if low_stock %}
+        <table class="table table-chms">
+          <thead><tr><th>Medicine</th><th>Usable</th><th>Minimum</th><th></th></tr></thead>
+          <tbody>
+            {% for m in low_stock %}
+            <tr>
+              <td><div class="fw-semibold">{{ m.name }}</div><div class="small text-muted">{{ m.medicine_code }}</div></td>
+              <td class="fw-bold text-danger">{{ m.usable_stock }} {{ m.unit }}</td>
+              <td class="small">{{ m.minimum_stock_level }} {{ m.unit }}</td>
+              <td class="text-end"><a href="{{ url_for('inventory.medicine_detail', med_id=m.id) }}" class="btn btn-sm btn-outline-primary">Restock</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><i class="bi bi-check-circle text-success"></i>No low-stock medicines.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="chms-card mb-4">
+      <div class="chms-card-header">
+        <h2 class="chms-card-title text-danger"><i class="bi bi-calendar-x-fill me-2"></i>Expired Batches ({{ expired_batches|length }})</h2>
+      </div>
+      <div class="table-responsive">
+        {% if expired_batches %}
+        <table class="table table-chms">
+          <thead><tr><th>Medicine</th><th>Batch</th><th>Expired On</th><th>Qty</th><th></th></tr></thead>
+          <tbody>
+            {% for b in expired_batches %}
+            <tr>
+              <td class="fw-semibold">{{ b.medicine.name }}</td>
+              <td class="small">{{ b.batch_number }}</td>
+              <td class="small text-danger fw-semibold">{{ b.expiry_date.strftime('%d-%b-%Y') }}</td>
+              <td class="fw-bold">{{ b.quantity_available }}</td>
+              <td class="text-end"><a href="{{ url_for('inventory.medicine_detail', med_id=b.medicine_id) }}" class="btn btn-sm btn-outline-danger">Manage</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><i class="bi bi-check-circle text-success"></i>No expired batches in active stock.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="chms-card">
+      <div class="chms-card-header">
+        <h2 class="chms-card-title text-warning"><i class="bi bi-hourglass-split me-2"></i>Expiring Within 45 Days ({{ expiring_soon_batches|length }})</h2>
+      </div>
+      <div class="table-responsive">
+        {% if expiring_soon_batches %}
+        <table class="table table-chms">
+          <thead><tr><th>Medicine</th><th>Batch</th><th>Expiry Date</th><th>Qty</th></tr></thead>
+          <tbody>
+            {% for b in expiring_soon_batches %}
+            <tr>
+              <td class="fw-semibold">{{ b.medicine.name }}</td>
+              <td class="small">{{ b.batch_number }}</td>
+              <td class="small text-warning fw-semibold">{{ b.expiry_date.strftime('%d-%b-%Y') }}</td>
+              <td>{{ b.quantity_available }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><i class="bi bi-check-circle text-success"></i>No batches expiring in the next 45 days.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

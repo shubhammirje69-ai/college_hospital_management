@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Book Appointment{% endblock %}
+{% block page_heading %}Book Doctor Appointment{% endblock %}
+
+{% block content %}
+<div class="chms-card mx-auto" style="max-width: 780px;">
+  <div class="chms-card-header">
+    <h2 class="chms-card-title"><i class="bi bi-calendar-plus me-2 text-primary"></i>New Appointment</h2>
+    <a href="{{ url_for('appointments.list_appointments') }}" class="btn btn-sm btn-light border">Back</a>
+  </div>
+  <div class="p-4">
+    <form method="post" novalidate data-loading>
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-6">
+          {{ form.patient_id.label(class="form-label small fw-semibold") }}
+          {{ form.patient_id(class="form-select") }}
+        </div>
+        <div class="col-md-6">
+          {{ form.doctor_id.label(class="form-label small fw-semibold") }}
+          {{ form.doctor_id(class="form-select", id="apptDoctor") }}
+        </div>
+        <div class="col-md-4">
+          {{ form.appointment_date.label(class="form-label small fw-semibold") }}
+          {{ form.appointment_date(class="form-control", type="date", id="apptDate") }}
+        </div>
+        <div class="col-md-4">
+          {{ form.visit_type.label(class="form-label small fw-semibold") }}
+          {{ form.visit_type(class="form-select") }}
+        </div>
+        <div class="col-md-4">
+          {{ form.time_slot.label(class="form-label small fw-semibold") }}
+          {{ form.time_slot(class="form-control" + (" is-invalid" if form.time_slot.errors else ""), id="apptSlotInput", placeholder="HH:MM") }}
+          {% for e in form.time_slot.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Click an Available Time Slot</label>
+          <div id="slotPickerGrid" class="d-flex flex-wrap gap-2 p-2 bg-light rounded border">
+            <span class="text-muted small">Loading doctor slots...</span>
+          </div>
+        </div>
+
+        <div class="col-12">
+          {{ form.reason.label(class="form-label small fw-semibold") }}
+          {{ form.reason(class="form-control" + (" is-invalid" if form.reason.errors else ""), placeholder="Reason for visit / symptoms") }}
+          {% for e in form.reason.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-12">
+          {{ form.notes.label(class="form-label small fw-semibold") }}
+          {{ form.notes(class="form-control", rows=2) }}
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Confirm Booking</button>
+        <a href="{{ url_for('appointments.list_appointments') }}" class="btn btn-light border">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const docSel = document.getElementById('apptDoctor');
+const dateInput = document.getElementById('apptDate');
+const slotInput = document.getElementById('apptSlotInput');
+const slotGrid = document.getElementById('slotPickerGrid');
+
+async function loadSlots() {
+  if (!docSel.value || !dateInput.value) return;
+  slotGrid.innerHTML = '<span class="text-muted small">Checking availability...</span>';
+  try {
+    const resp = await fetch(`{{ url_for('appointments.available_slots') }}?doctor_id=${docSel.value}&date=${dateInput.value}`);
+    const data = await resp.json();
+    slotGrid.innerHTML = '';
+    if (!data.slots.length) {
+      slotGrid.innerHTML = '<span class="text-muted small">No slots configured for this doctor.</span>';
+      return;
+    }
+    data.slots.forEach(s => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = s.time;
+      btn.className = s.available ? 'btn btn-sm btn-outline-primary' : 'btn btn-sm btn-secondary disabled';
+      if (!s.available) {
+        btn.title = 'Already booked';
+      } else {
+        if (slotInput.value === s.time) {
+          btn.classList.remove('btn-outline-primary');
+          btn.classList.add('btn-primary');
+        }
+        btn.addEventListener('click', () => {
+          slotInput.value = s.time;
+          slotGrid.querySelectorAll('button').forEach(b => {
+            if (!b.classList.contains('disabled')) {
+              b.classList.remove('btn-primary');
+              b.classList.add('btn-outline-primary');
+            }
+          });
+          btn.classList.remove('btn-outline-primary');
+          btn.classList.add('btn-primary');
+        });
+      }
+      slotGrid.appendChild(btn);
+    });
+  } catch (err) {
+    slotGrid.innerHTML = '<span class="text-danger small">Could not load slots.</span>';
+  }
+}
+
+docSel.addEventListener('change', loadSlots);
+dateInput.addEventListener('change', loadSlots);
+loadSlots();
+</script>
+{% endblock %}

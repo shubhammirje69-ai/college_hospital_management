@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}QR Code Lookup{% endblock %}
+{% block page_heading %}Patient QR Identification & Scanner{% endblock %}
+
+{% block content %}
+<div class="chms-card mx-auto" style="max-width: 620px;">
+  <div class="chms-card-header">
+    <h2 class="chms-card-title"><i class="bi bi-qr-code-scan me-2 text-primary"></i>Scan or Enter Patient QR / Identifier</h2>
+  </div>
+  <div class="p-4">
+    <p class="text-muted small">
+      Focus the input box below with a USB/Bluetooth QR barcode scanner, paste a scanned CHMS QR URL/token, or type a Patient ID / USN / Employee ID.
+    </p>
+    {% if lookup_error %}
+    <div class="alert alert-danger py-2 small">{{ lookup_error }}</div>
+    {% endif %}
+    <form method="post" data-loading>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="input-group mb-3">
+        <span class="input-group-text bg-light"><i class="bi bi-upc-scan"></i></span>
+        <input type="text" name="scan_value" class="form-control form-control-lg" placeholder="Scan QR URL, token, CHMS-P-0001, or USN..." autofocus required>
+        <button class="btn btn-primary px-4" type="submit">Open Profile</button>
+      </div>
+    </form>
+    <div class="bg-light rounded p-3 border small text-muted">
+      <i class="bi bi-shield-check text-success me-1"></i>
+      <strong>Privacy Notice:</strong> Patient QR codes store only an opaque cryptographic reference token — never medical history, diagnoses, or personal health details.
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}{{ visit.visit_code }}{% endblock %}
+{% block page_heading %}Consultation Workspace — {{ visit.visit_code }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Patient Banner & History -->
+  <div class="col-lg-4">
+    <div class="chms-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="badge badge-soft-primary">{{ visit.visit_mode }}</span>
+        <span class="badge badge-soft-{{ 'success' if visit.consultation_status == 'Completed' else 'warning' }}">{{ visit.consultation_status }}</span>
+      </div>
+      <h2 class="h5 fw-bold mb-0">
+        <a href="{{ url_for('patients.detail', patient_id=visit.patient_id) }}" class="text-decoration-none">{{ visit.patient.full_name }}</a>
+      </h2>
+      <div class="text-muted small mb-3">{{ visit.patient.patient_code }} • {{ visit.patient.identifier_display }}</div>
+
+      {% if visit.patient.allergies and visit.patient.allergies|lower != 'none known' %}
+      <div class="alert alert-danger py-2 px-3 small mb-3">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i><strong>Allergy Alert:</strong> {{ visit.patient.allergies }}
+      </div>
+      {% endif %}
+
+      <dl class="row small mb-0">
+        <dt class="col-5 text-muted">Category</dt><dd class="col-7">{{ visit.patient.category }}</dd>
+        <dt class="col-5 text-muted">Dept / Gender</dt><dd class="col-7">{{ visit.patient.department or '-' }} / {{ visit.patient.gender or '-' }}</dd>
+        <dt class="col-5 text-muted">Blood Group</dt><dd class="col-7">{{ visit.patient.blood_group or '-' }}</dd>
+        <dt class="col-5 text-muted">Doctor</dt><dd class="col-7 fw-medium">{{ visit.doctor.name }}</dd>
+        <dt class="col-5 text-muted">Visit Time</dt><dd class="col-7">{{ visit.visit_datetime.strftime('%d-%b-%Y %H:%M') }}</dd>
+      </dl>
+    </div>
+
+    {% if can_view_clinical %}
+    <div class="chms-card">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title">Previous Consultation History</h3>
+      </div>
+      <div class="p-3">
+        {% if previous_visits %}
+          {% for pv in previous_visits %}
+          <div class="border-bottom pb-2 mb-2 small">
+            <div class="d-flex justify-content-between">
+              <a href="{{ url_for('consultations.detail', visit_id=pv.id) }}" class="fw-semibold text-decoration-none">{{ pv.visit_code }}</a>
+              <span class="text-muted">{{ pv.visit_datetime.strftime('%d-%b-%Y') }}</span>
+            </div>
+            <div class="fw-medium">{{ pv.diagnosis or pv.chief_complaint }}</div>
+            <div class="text-muted">{{ pv.doctor.name }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-muted small text-center py-3">No previous visits on record.</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Consultation Editor / View -->
+  <div class="col-lg-8">
+    {% if can_edit_clinical %}
+    <div class="chms-card mb-4">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title"><i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Doctor Consultation Record</h3>
+        <a href="{{ url_for('prescriptions.create_prescription', visit_id=visit.id) }}" class="btn btn-sm btn-primary">
+          <i class="bi bi-file-earmark-medical me-1"></i>Create Prescription
+        </a>
+      </div>
+      <div class="p-4">
+        <form method="post" novalidate data-loading>
+          {{ form.hidden_tag() }}
+          <div class="row g-3">
+            <div class="col-md-8">
+              {{ form.chief_complaint.label(class="form-label small fw-semibold") }}
+              {{ form.chief_complaint(class="form-control") }}
+            </div>
+            <div class="col-md-4">
+              {{ form.consultation_status.label(class="form-label small fw-semibold") }}
+              {{ form.consultation_status(class="form-select") }}
+            </div>
+            <div class="col-12">
+              {{ form.symptoms.label(class="form-label small fw-semibold") }}
+              {{ form.symptoms(class="form-control", rows=2) }}
+            </div>
+          </div>
+
+          <h4 class="h6 fw-bold mt-4 mb-2 text-muted">Vital Signs</h4>
+          <div class="row g-2">
+            <div class="col-md-3">
+              {{ form.bp.label(class="form-label small fw-semibold") }}
+              {{ form.bp(class="form-control form-control-sm", placeholder="120/80") }}
+            </div>
+            <div class="col-md-3">
+              {{ form.temperature.label(class="form-label small fw-semibold") }}
+              {{ form.temperature(class="form-control form-control-sm", placeholder="98.6 F") }}
+            </div>
+            <div class="col-md-2">
+              {{ form.pulse_rate.label(class="form-label small fw-semibold") }}
+              {{ form.pulse_rate(class="form-control form-control-sm") }}
+            </div>
+            <div class="col-md-2">
+              {{ form.weight.label(class="form-label small fw-semibold") }}
+              {{ form.weight(class="form-control form-control-sm") }}
+            </div>
+            <div class="col-md-2">
+              {{ form.height.label(class="form-label small fw-semibold") }}
+              {{ form.height(class="form-control form-control-sm") }}
+            </div>
+          </div>
+
+          <h4 class="h6 fw-bold mt-4 mb-2 text-muted">Clinical Assessment (Doctor Entry)</h4>
+          <div class="row g-3">
+            <div class="col-md-7">
+              {{ form.diagnosis.label(class="form-label small fw-semibold") }}
+              {{ form.diagnosis(class="form-control", placeholder="Enter clinical diagnosis") }}
+            </div>
+            <div class="col-md-5">
+              {{ form.diagnosis_category.label(class="form-label small fw-semibold") }}
+              {{ form.diagnosis_category(class="form-select") }}
+            </div>
+            <div class="col-12">
+              {{ form.treatment_notes.label(class="form-label small fw-semibold") }}
+              {{ form.treatment_notes(class="form-control", rows=3, placeholder="Treatment plan, clinical advice, lifestyle guidance...") }}
+            </div>
+            <div class="col-md-4">
+              {{ form.follow_up_date.label(class="form-label small fw-semibold") }}
+              {{ form.follow_up_date(class="form-control", type="date") }}
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save Consultation</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Linked Prescriptions -->
+    <div class="chms-card">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title">Prescriptions for this Visit</h3>
+        <a href="{{ url_for('prescriptions.create_prescription', visit_id=visit.id) }}" class="btn btn-sm btn-outline-primary">Add Prescription</a>
+      </div>
+      <div class="table-responsive">
+        {% if prescriptions %}
+        <table class="table table-chms">
+          <thead><tr><th>Rx Code</th><th>Version</th><th>Diagnosis</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for rx in prescriptions %}
+            <tr>
+              <td class="fw-semibold">{{ rx.prescription_code }}</td>
+              <td>v{{ rx.version }}</td>
+              <td class="small">{{ rx.diagnosis }}</td>
+              <td><span class="badge badge-soft-{{ 'success' if rx.is_finalized else 'warning' }}">{{ rx.status }}</span></td>
+              <td class="text-end">
+                <a href="{{ url_for('prescriptions.detail', rx_id=rx.id) }}" class="btn btn-sm btn-light border">Open</a>
+                <a href="{{ url_for('prescriptions.export_pdf', rx_id=rx.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-pdf"></i></a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state py-4"><i class="bi bi-file-earmark-medical"></i>No prescriptions created for this visit yet.</div>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <!-- Non-clinical Receptionist View -->
+    <div class="chms-card p-4">
+      <h3 class="h5 fw-bold mb-3">Visit Intake Summary</h3>
+      <dl class="row small">
+        <dt class="col-sm-4 text-muted">Chief Complaint</dt><dd class="col-sm-8">{{ visit.chief_complaint }}</dd>
+        <dt class="col-sm-4 text-muted">Blood Pressure</dt><dd class="col-sm-8">{{ visit.bp or '-' }}</dd>
+        <dt class="col-sm-4 text-muted">Temperature</dt><dd class="col-sm-8">{{ visit.temperature or '-' }}</dd>
+        <dt class="col-sm-4 text-muted">Pulse Rate</dt><dd class="col-sm-8">{{ visit.pulse_rate ~ ' bpm' if visit.pulse_rate else '-' }}</dd>
+        <dt class="col-sm-4 text-muted">Status</dt><dd class="col-sm-8"><span class="badge badge-soft-primary">{{ visit.consultation_status }}</span></dd>
+      </dl>
+      <div class="alert alert-info small mb-0">
+        <i class="bi bi-shield-lock me-1"></i>Clinical diagnosis and treatment notes are restricted to authorized medical doctors and administrators.
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

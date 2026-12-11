@@ -1,0 +1,414 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_heading %}Health Centre Operations Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 fw-bold mb-1">Welcome, {{ current_user.full_name }}</h2>
+    <p class="text-muted small mb-0">Live hospital operations, campus patient records, appointments & pharmacy status.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if current_user.has_role('admin', 'receptionist') %}
+    <a href="{{ url_for('patients.create_patient') }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-person-plus-fill me-1"></i>Register Patient
+    </a>
+    {% endif %}
+    <a href="{{ url_for('appointments.create_appointment') }}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-calendar-plus me-1"></i>Book Appointment
+    </a>
+    <a href="{{ url_for('consultations.create_visit') }}" class="btn btn-outline-dark btn-sm">
+      <i class="bi bi-plus-circle me-1"></i>Record Walk-in Visit
+    </a>
+  </div>
+</div>
+
+<!-- 8 Database-Driven Statistics Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Registered Patients</div>
+        <div class="stat-value">{{ stats.total_patients }}</div>
+      </div>
+      <div class="stat-icon badge-soft-primary"><i class="bi bi-people-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Campus Students</div>
+        <div class="stat-value">{{ stats.total_students }}</div>
+      </div>
+      <div class="stat-icon" style="background:#EEF2FF;color:#4F46E5;"><i class="bi bi-mortarboard-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Teaching & Non-Teaching Staff</div>
+        <div class="stat-value">{{ stats.total_staff }}</div>
+      </div>
+      <div class="stat-icon" style="background:#F0FDF4;color:#15803D;"><i class="bi bi-briefcase-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Doctors ({{ stats.active_doctors }} Active)</div>
+        <div class="stat-value">{{ stats.total_doctors }}</div>
+      </div>
+      <div class="stat-icon" style="background:#ECFEFF;color:#0E7490;"><i class="bi bi-person-badge-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Today's Patient Visits</div>
+        <div class="stat-value">{{ stats.todays_visits }}</div>
+      </div>
+      <div class="stat-icon badge-soft-success"><i class="bi bi-activity"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Pending Appointments</div>
+        <div class="stat-value">{{ stats.pending_appointments }}</div>
+      </div>
+      <div class="stat-icon badge-soft-warning"><i class="bi bi-clock-history"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Total Medicines</div>
+        <div class="stat-value">{{ stats.total_medicines }}</div>
+      </div>
+      <div class="stat-icon" style="background:#F5F3FF;color:#6D28D9;"><i class="bi bi-capsule"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Low-Stock Alerts</div>
+        <div class="stat-value text-danger">{{ stats.low_stock_count }}</div>
+      </div>
+      <div class="stat-icon badge-soft-danger"><i class="bi bi-exclamation-octagon-fill"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js Analytics Row 1 -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="chms-card h-100">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title"><i class="bi bi-graph-up me-2 text-primary"></i>Daily Patient Visits (Last 14 Days)</h3>
+      </div>
+      <div class="p-3">
+        <canvas id="dailyVisitsChart" height="145"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="chms-card h-100">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Monthly Patient Visits (6 Months)</h3>
+      </div>
+      <div class="p-3">
+        <canvas id="monthlyVisitsChart" height="145"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js Analytics Row 2 -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="chms-card h-100">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title">Visits by Department</h3>
+      </div>
+      <div class="p-3">
+        <canvas id="deptVisitsChart" height="190"></canvas>
+      </div>
+    </div>
+  </div>
+
+  {% if current_user.has_role('admin', 'doctor') %}
+  <div class="col-lg-4">
+    <div class="chms-card h-100">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title">Common Diagnosis Categories</h3>
+      </div>
+      <div class="p-3">
+        <canvas id="diagChart" height="190"></canvas>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="col-lg-{{ '4' if current_user.has_role('admin', 'doctor') else '8' }}">
+    <div class="chms-card h-100">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title">Medicine Consumption</h3>
+      </div>
+      <div class="p-3">
+        <canvas id="medConsumptionChart" height="190"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Operational Widgets -->
+<div class="row g-3 mb-4">
+  <!-- Upcoming Appointments -->
+  <div class="col-lg-6">
+    <div class="chms-card h-100">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title"><i class="bi bi-calendar-event me-2 text-primary"></i>Upcoming Appointments</h3>
+        <a href="{{ url_for('appointments.list_appointments') }}" class="btn btn-sm btn-light border">View All</a>
+      </div>
+      <div class="table-responsive">
+        {% if upcoming_appointments %}
+        <table class="table table-chms">
+          <thead>
+            <tr><th>Patient</th><th>Doctor</th><th>Date & Slot</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for a in upcoming_appointments %}
+            <tr>
+              <td>
+                <a href="{{ url_for('patients.detail', patient_id=a.patient_id) }}" class="fw-semibold text-decoration-none">{{ a.patient.full_name }}</a>
+                <div class="text-muted small">{{ a.patient.patient_code }}</div>
+              </td>
+              <td>{{ a.doctor.name }}</td>
+              <td>{{ a.appointment_date.strftime('%d %b') }} • <span class="fw-semibold">{{ a.time_slot }}</span></td>
+              <td><span class="badge badge-soft-primary">{{ a.status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><i class="bi bi-calendar-x"></i>No upcoming appointments scheduled.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Consultations -->
+  <div class="col-lg-6">
+    <div class="chms-card h-100">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title"><i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Recent Visits & Consultations</h3>
+        <a href="{{ url_for('consultations.list_visits') }}" class="btn btn-sm btn-light border">View All</a>
+      </div>
+      <div class="table-responsive">
+        {% if recent_consultations %}
+        <table class="table table-chms">
+          <thead>
+            <tr>
+              <th>Visit ID</th>
+              <th>Patient</th>
+              {% if current_user.has_role('admin', 'doctor') %}<th>Diagnosis</th>{% endif %}
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in recent_consultations %}
+            <tr>
+              <td><a href="{{ url_for('consultations.detail', visit_id=v.id) }}" class="fw-semibold text-decoration-none">{{ v.visit_code }}</a></td>
+              <td>
+                {{ v.patient.full_name }}
+                <div class="text-muted small">{{ v.doctor.name }}</div>
+              </td>
+              {% if current_user.has_role('admin', 'doctor') %}
+              <td class="small">{{ v.diagnosis or 'Pending assessment' }}</td>
+              {% endif %}
+              <td>
+                {% if v.consultation_status == 'Completed' %}
+                <span class="badge badge-soft-success">Completed</span>
+                {% elif v.consultation_status == 'In Consultation' %}
+                <span class="badge badge-soft-primary">In Consultation</span>
+                {% else %}
+                <span class="badge badge-soft-warning">Waiting</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><i class="bi bi-clipboard"></i>No visits recorded yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Recent Patient Registrations -->
+  <div class="col-lg-6">
+    <div class="chms-card h-100">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title"><i class="bi bi-person-lines-fill me-2 text-primary"></i>Recent Patient Registrations</h3>
+        <a href="{{ url_for('patients.list_patients') }}" class="btn btn-sm btn-light border">Directory</a>
+      </div>
+      <div class="table-responsive">
+        {% if recent_patients %}
+        <table class="table table-chms">
+          <thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Department</th></tr></thead>
+          <tbody>
+            {% for p in recent_patients %}
+            <tr>
+              <td><a href="{{ url_for('patients.detail', patient_id=p.id) }}" class="fw-semibold text-decoration-none">{{ p.patient_code }}</a></td>
+              <td>{{ p.full_name }}<div class="text-muted small">{{ p.identifier_display }}</div></td>
+              <td><span class="badge badge-soft-secondary">{{ p.category }}</span></td>
+              <td class="small">{{ p.department or '-' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><i class="bi bi-people"></i>No patients registered yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Low-Stock & Expiry Alerts -->
+  <div class="col-lg-6">
+    <div class="chms-card h-100">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title"><i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>Pharmacy Alerts</h3>
+        <a href="{{ url_for('inventory.alerts') }}" class="btn btn-sm btn-light border">Alert Center</a>
+      </div>
+      <div class="p-3">
+        {% if low_stock_list or expiring_batches %}
+          {% for m in low_stock_list %}
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <div>
+              <a href="{{ url_for('inventory.medicine_detail', med_id=m.id) }}" class="fw-semibold text-decoration-none">{{ m.name }}</a>
+              <div class="text-muted small">Minimum level: {{ m.minimum_stock_level }} {{ m.unit }}</div>
+            </div>
+            <span class="badge badge-soft-danger">Usable: {{ m.usable_stock }} {{ m.unit }}</span>
+          </div>
+          {% endfor %}
+          {% for b in expiring_batches %}
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <div>
+              <a href="{{ url_for('inventory.medicine_detail', med_id=b.medicine_id) }}" class="fw-semibold text-decoration-none">{{ b.medicine.name }}</a>
+              <div class="text-muted small">Batch {{ b.batch_number }} • Qty: {{ b.quantity_available }}</div>
+            </div>
+            {% if b.is_expired %}
+            <span class="badge badge-soft-danger">Expired {{ b.expiry_date.strftime('%d-%b-%Y') }}</span>
+            {% else %}
+            <span class="badge badge-soft-warning">Exp {{ b.expiry_date.strftime('%d-%b-%Y') }}</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state py-3"><i class="bi bi-check-circle text-success"></i>All medicine stocks and batch expiries are healthy.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if current_user.role == 'admin' and recent_activities %}
+<div class="chms-card mt-4">
+  <div class="chms-card-header">
+    <h3 class="chms-card-title"><i class="bi bi-clock-history me-2 text-primary"></i>Recent System Activities</h3>
+    <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-sm btn-light border">Full Audit Trail</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-chms">
+      <thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for log in recent_activities %}
+        <tr>
+          <td class="small text-muted">{{ log.created_at.strftime('%d-%b-%Y %H:%M') }}</td>
+          <td class="fw-medium">{{ log.username }}</td>
+          <td><span class="badge badge-soft-secondary">{{ log.action }}</span></td>
+          <td class="small">{{ log.details or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const chartsData = {{ charts_data | tojson }};
+const palette = ['#2563EB', '#0EA5E9', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#64748B', '#14B8A6'];
+
+new Chart(document.getElementById('dailyVisitsChart'), {
+  type: 'line',
+  data: {
+    labels: chartsData.daily.labels,
+    datasets: [{
+      label: 'Patient Visits',
+      data: chartsData.daily.values,
+      borderColor: '#2563EB',
+      backgroundColor: 'rgba(37, 99, 235, 0.12)',
+      fill: true,
+      tension: 0.3
+    }]
+  },
+  options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+});
+
+new Chart(document.getElementById('monthlyVisitsChart'), {
+  type: 'bar',
+  data: {
+    labels: chartsData.monthly.labels,
+    datasets: [{
+      label: 'Visits',
+      data: chartsData.monthly.values,
+      backgroundColor: '#2563EB',
+      borderRadius: 6
+    }]
+  },
+  options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+});
+
+new Chart(document.getElementById('deptVisitsChart'), {
+  type: 'doughnut',
+  data: {
+    labels: chartsData.departments.labels.length ? chartsData.departments.labels : ['No Visits'],
+    datasets: [{ data: chartsData.departments.values.length ? chartsData.departments.values : [1], backgroundColor: palette }]
+  },
+  options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }
+});
+
+const diagCanvas = document.getElementById('diagChart');
+if (diagCanvas) {
+  new Chart(diagCanvas, {
+    type: 'doughnut',
+    data: {
+      labels: chartsData.diagnoses.labels.length ? chartsData.diagnoses.labels : ['No Diagnoses Yet'],
+      datasets: [{ data: chartsData.diagnoses.values.length ? chartsData.diagnoses.values : [1], backgroundColor: palette }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }
+  });
+}
+
+new Chart(document.getElementById('medConsumptionChart'), {
+  type: 'bar',
+  data: {
+    labels: chartsData.medicines.labels.length ? chartsData.medicines.labels : ['No Distributions'],
+    datasets: [{
+      label: 'Units Dispensed',
+      data: chartsData.medicines.values.length ? chartsData.medicines.values : [0],
+      backgroundColor: '#0EA5E9',
+      borderRadius: 6
+    }]
+  },
+  options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+});
+</script>
+{% endblock %}

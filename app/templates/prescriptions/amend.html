@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Amend {{ rx.prescription_code }}{% endblock %}
+{% block page_heading %}Formal Prescription Amendment — {{ rx.prescription_code }}{% endblock %}
+
+{% block content %}
+<div class="chms-card mx-auto" style="max-width: 1020px;">
+  <div class="chms-card-header">
+    <div>
+      <h2 class="chms-card-title"><i class="bi bi-journal-plus me-2 text-warning"></i>Amend Finalized Prescription (Current: v{{ rx.version }})</h2>
+      <small class="text-muted">Finalized prescriptions preserve an immutable version snapshot before recording any correction.</small>
+    </div>
+    <a href="{{ url_for('prescriptions.detail', rx_id=rx.id) }}" class="btn btn-sm btn-light border">Cancel</a>
+  </div>
+  <div class="p-4">
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="alert alert-warning small">
+        <i class="bi bi-info-circle-fill me-1"></i>You must provide a clear clinical reason for amending <strong>{{ rx.prescription_code }}</strong>.
+      </div>
+      <div class="mb-3">
+        {{ form.reason.label(class="form-label small fw-semibold") }}
+        {{ form.reason(class="form-control" + (" is-invalid" if form.reason.errors else ""), placeholder="e.g. Adjusted dosage after allergy verification") }}
+        {% for e in form.reason.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          {{ form.diagnosis.label(class="form-label small fw-semibold") }}
+          {{ form.diagnosis(class="form-control") }}
+        </div>
+        <div class="col-md-6">
+          {{ form.general_instructions.label(class="form-label small fw-semibold") }}
+          {{ form.general_instructions(class="form-control", rows=2) }}
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h3 class="h6 fw-bold mb-0">Updated Medicine List</h3>
+        <button type="button" id="addAmendRowBtn" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-circle me-1"></i>Add Row</button>
+      </div>
+
+      <div class="table-responsive border rounded mb-4">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light small">
+            <tr><th>Inventory</th><th>Medicine Name *</th><th>Dosage *</th><th>Frequency *</th><th>Duration *</th><th>Qty *</th><th>Instructions</th><th></th></tr>
+          </thead>
+          <tbody id="amendItemsBody">
+            {% for item in rx.items %}
+            <tr class="rx-item-row">
+              <td>
+                <select name="item_medicine_id[]" class="form-select form-select-sm med-picker">
+                  <option value="">-- Custom --</option>
+                  {% for m in medicines %}
+                  <option value="{{ m.id }}" data-name="{{ m.name }}" {% if item.medicine_id == m.id %}selected{% endif %}>{{ m.name }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td><input type="text" name="item_medicine_name[]" value="{{ item.medicine_name }}" class="form-control form-control-sm med-name-input" required></td>
+              <td><input type="text" name="item_dosage[]" value="{{ item.dosage }}" class="form-control form-control-sm" required></td>
+              <td><input type="text" name="item_frequency[]" value="{{ item.frequency }}" class="form-control form-control-sm" required></td>
+              <td><input type="text" name="item_duration[]" value="{{ item.duration }}" class="form-control form-control-sm" required></td>
+              <td><input type="number" name="item_quantity[]" value="{{ item.quantity }}" min="1" class="form-control form-control-sm" required></td>
+              <td><input type="text" name="item_instructions[]" value="{{ item.instructions or '' }}" class="form-control form-control-sm"></td>
+              <td><button type="button" class="btn btn-sm btn-outline-danger remove-row-btn"><i class="bi bi-trash"></i></button></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <button type="submit" class="btn btn-warning fw-semibold"><i class="bi bi-check2-circle me-1"></i>Record Amendment v{{ rx.version + 1 }}</button>
+    </form>
+  </div>
+</div>
+
+<template id="amendRowTpl">
+  <tr class="rx-item-row">
+    <td>
+      <select name="item_medicine_id[]" class="form-select form-select-sm med-picker">
+        <option value="">-- Custom --</option>
+        {% for m in medicines %}<option value="{{ m.id }}" data-name="{{ m.name }}">{{ m.name }}</option>{% endfor %}
+      </select>
+    </td>
+    <td><input type="text" name="item_medicine_name[]" class="form-control form-control-sm med-name-input" required></td>
+    <td><input type="text" name="item_dosage[]" class="form-control form-control-sm" required></td>
+    <td><input type="text" name="item_frequency[]" class="form-control form-control-sm" required></td>
+    <td><input type="text" name="item_duration[]" class="form-control form-control-sm" required></td>
+    <td><input type="number" name="item_quantity[]" value="1" min="1" class="form-control form-control-sm" required></td>
+    <td><input type="text" name="item_instructions[]" class="form-control form-control-sm"></td>
+    <td><button type="button" class="btn btn-sm btn-outline-danger remove-row-btn"><i class="bi bi-trash"></i></button></td>
+  </tr>
+</template>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const bodyEl = document.getElementById('amendItemsBody');
+const tplEl = document.getElementById('amendRowTpl');
+function bindAmendRow(row) {
+  row.querySelector('.med-picker').addEventListener('change', (e) => {
+    const opt = e.target.options[e.target.selectedIndex];
+    if (opt && opt.dataset.name) row.querySelector('.med-name-input').value = opt.dataset.name;
+  });
+  row.querySelector('.remove-row-btn').addEventListener('click', () => {
+    if (bodyEl.querySelectorAll('.rx-item-row').length > 1) row.remove();
+  });
+}
+bodyEl.querySelectorAll('.rx-item-row').forEach(bindAmendRow);
+document.getElementById('addAmendRowBtn').addEventListener('click', () => {
+  const frag = tplEl.content.cloneNode(true);
+  const row = frag.querySelector('tr');
+  bindAmendRow(row);
+  bodyEl.appendChild(row);
+});
+</script>
+{% endblock %}

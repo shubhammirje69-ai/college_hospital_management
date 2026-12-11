@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{{ rx.prescription_code }}{% endblock %}
+{% block page_heading %}Digital Prescription — {{ rx.prescription_code }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print mx-auto" style="max-width: 860px;">
+  <div class="d-flex align-items-center gap-2">
+    <a href="{{ url_for('consultations.detail', visit_id=rx.visit_id) }}" class="btn btn-sm btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Visit</a>
+    <span class="badge badge-soft-{{ 'success' if rx.is_finalized else 'warning' }}">{{ rx.status }} • v{{ rx.version }}</span>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if not rx.is_finalized %}
+      <a href="{{ url_for('prescriptions.edit_prescription', rx_id=rx.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit Draft</a>
+      <form action="{{ url_for('prescriptions.finalize_prescription', rx_id=rx.id) }}" method="post" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-success" data-confirm="Finalize {{ rx.prescription_code }}? Once finalized, changes require a formal amendment log."><i class="bi bi-lock me-1"></i>Finalize</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('prescriptions.amend_prescription', rx_id=rx.id) }}" class="btn btn-sm btn-outline-warning"><i class="bi bi-journal-plus me-1"></i>Amend Prescription</a>
+      <a href="{{ url_for('inventory.distribute_medicine', prescription_id=rx.id) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-bag-plus me-1"></i>Dispense Medicines</a>
+    {% endif %}
+    <button type="button" onclick="window.print()" class="btn btn-sm btn-light border"><i class="bi bi-printer me-1"></i>Print A4</button>
+    <a href="{{ url_for('prescriptions.export_pdf', rx_id=rx.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF</a>
+  </div>
+</div>
+
+<!-- A4 Printable Sheet -->
+<div class="rx-sheet shadow-sm">
+  <div class="d-flex flex-wrap justify-content-between align-items-start border-bottom pb-3 mb-3">
+    <div>
+      <h2 class="h4 fw-bold text-primary mb-0">{{ hc_info.health_centre_name }}</h2>
+      <div class="fw-semibold small">{{ hc_info.college_name }}</div>
+      <div class="text-muted small">{{ hc_info.address }}</div>
+      <div class="text-muted small">Phone: {{ hc_info.phone }} | Email: {{ hc_info.email }}</div>
+    </div>
+    <div class="text-md-end mt-2 mt-md-0">
+      <div class="fw-bold fs-6">{{ rx.prescription_code }}</div>
+      <div class="small text-muted">Version {{ rx.version }} {% if rx.version > 1 %}<span class="badge badge-soft-warning">Amended</span>{% endif %}</div>
+      <div class="small text-muted">Date: {{ rx.prescription_date.strftime('%d-%b-%Y %I:%M %p') }}</div>
+    </div>
+  </div>
+
+  <div class="row g-3 bg-light rounded p-3 border mb-4 small">
+    <div class="col-md-6">
+      <div class="text-muted text-uppercase fw-semibold" style="font-size:0.7rem;">Patient Information</div>
+      <div class="fw-bold fs-6">{{ rx.patient.full_name }} ({{ rx.patient.patient_code }})</div>
+      <div>{{ rx.patient.category }} • ID: {{ rx.patient.identifier_display }}</div>
+      <div>Dept: {{ rx.patient.department or '-' }} • Gender/Age: {{ rx.patient.gender or '-' }} / {{ rx.patient.age ~ ' yrs' if rx.patient.age is not none else '-' }}</div>
+    </div>
+    <div class="col-md-6">
+      <div class="text-muted text-uppercase fw-semibold" style="font-size:0.7rem;">Prescribing Physician</div>
+      <div class="fw-bold fs-6">{{ rx.doctor.name }}</div>
+      <div>{{ rx.doctor.qualification }}</div>
+      <div>{{ rx.doctor.specialization }} ({{ rx.doctor.doctor_code }})</div>
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <span class="text-muted small fw-semibold text-uppercase">Diagnosis:</span>
+    <span class="fw-semibold ms-1">{{ rx.diagnosis }}</span>
+  </div>
+
+  <div class="h5 fw-bold text-primary mb-2" style="font-family: Georgia, serif;">&#8478; Prescribed Medications</div>
+  <div class="table-responsive mb-4">
+    <table class="table table-bordered align-middle small mb-0">
+      <thead class="table-light">
+        <tr><th>#</th><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Qty</th><th>Instructions</th></tr>
+      </thead>
+      <tbody>
+        {% for item in rx.items %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td class="fw-semibold">{{ item.medicine_name }}</td>
+          <td>{{ item.dosage }}</td>
+          <td>{{ item.frequency }}</td>
+          <td>{{ item.duration }}</td>
+          <td class="fw-semibold">{{ item.quantity }}</td>
+          <td>{{ item.instructions or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if rx.general_instructions %}
+  <div class="p-3 bg-light rounded border mb-4 small">
+    <strong>General Advice / Instructions:</strong> {{ rx.general_instructions }}
+  </div>
+  {% endif %}
+
+  <div class="d-flex justify-content-between align-items-end pt-4 mt-4 border-top">
+    <div class="small text-muted">
+      Status: <strong>{{ rx.status }}</strong>
+      {% if rx.finalized_at %}<br>Finalized on {{ rx.finalized_at.strftime('%d-%b-%Y %H:%M') }}{% endif %}
+    </div>
+    <div class="text-end small">
+      <div class="fw-bold">{{ rx.doctor.name }}</div>
+      <div class="text-muted">{{ rx.doctor.qualification }}</div>
+      <div class="text-muted fst-italic">Authorized Digital Signature</div>
+    </div>
+  </div>
+</div>
+
+{% if parsed_amendments %}
+<div class="chms-card mt-4 mx-auto no-print" style="max-width: 860px;">
+  <div class="chms-card-header">
+    <h3 class="chms-card-title"><i class="bi bi-clock-history me-2 text-warning"></i>Amendment & Correction History</h3>
+  </div>
+  <div class="p-4">
+    {% for am in parsed_amendments %}
+    <div class="border rounded p-3 mb-3 small">
+      <div class="d-flex justify-content-between mb-1">
+        <strong>Version {{ am.record.version_number }} Amendment</strong>
+        <span class="text-muted">{{ am.record.created_at.strftime('%d-%b-%Y %H:%M') }} by {{ am.record.amended_by.full_name }}</span>
+      </div>
+      <div class="text-danger mb-2"><strong>Reason:</strong> {{ am.record.reason }}</div>
+      <div class="row g-2">
+        <div class="col-md-6 bg-light p-2 rounded">
+          <div class="fw-semibold text-muted">Previous (v{{ am.previous.version }})</div>
+          <div>Diagnosis: {{ am.previous.diagnosis }}</div>
+          <div>Medicines: {{ am.previous['items']|length }} item(s)</div>
+        </div>
+        <div class="col-md-6 bg-light p-2 rounded">
+          <div class="fw-semibold text-primary">Updated (v{{ am.new.version }})</div>
+          <div>Diagnosis: {{ am.new.diagnosis }}</div>
+          <div>Medicines: {{ am.new['items']|length }} item(s)</div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

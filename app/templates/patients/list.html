@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Patients{% endblock %}
+{% block page_heading %}Patient Directory & Registration{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h2 class="h5 fw-bold mb-0">Registered Patients</h2>
+    <small class="text-muted">Search by Patient ID, USN, Employee ID, Name, or Phone</small>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('patients.qr_scanner') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-qr-code-scan me-1"></i>Scan QR</a>
+    {% if current_user.has_role('admin', 'receptionist') %}
+    <a href="{{ url_for('patients.create_patient') }}" class="btn btn-primary btn-sm"><i class="bi bi-person-plus-fill me-1"></i>Register Patient</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="chms-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Search</label>
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="CHMS-P-0001, 1SV24CB001, Name...">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Category</label>
+      <select name="category" class="form-select form-select-sm">
+        <option value="">All Categories</option>
+        {% for c in categories %}
+        <option value="{{ c }}" {% if category == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Department</label>
+      <select name="department" class="form-select form-select-sm">
+        <option value="">All Depts</option>
+        {% for d in departments %}
+        <option value="{{ d }}" {% if department == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Sort</label>
+      <select name="sort" class="form-select form-select-sm">
+        <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
+        <option value="name_asc" {% if sort == 'name_asc' %}selected{% endif %}>Name (A–Z)</option>
+        <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary btn-sm flex-fill">Apply</button>
+      <a href="{{ url_for('patients.list_patients') }}" class="btn btn-light border btn-sm">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="chms-card">
+  <div class="table-responsive">
+    <table class="table table-chms">
+      <thead>
+        <tr>
+          <th>Patient ID</th>
+          <th>Full Name</th>
+          <th>Category</th>
+          <th>USN / Emp ID</th>
+          <th>Department</th>
+          <th>Phone</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in patients %}
+        <tr>
+          <td><a href="{{ url_for('patients.detail', patient_id=p.id) }}" class="fw-semibold text-decoration-none">{{ p.patient_code }}</a></td>
+          <td>
+            <div class="fw-semibold">{{ p.full_name }}</div>
+            <div class="text-muted small">{{ p.gender or '-' }} {% if p.blood_group %}• {{ p.blood_group }}{% endif %}</div>
+          </td>
+          <td><span class="badge badge-soft-primary">{{ p.category }}</span></td>
+          <td class="small fw-medium">{{ p.identifier_display }}</td>
+          <td class="small">{{ p.department or '-' }} {% if p.semester %}(Sem {{ p.semester }}){% endif %}</td>
+          <td class="small">{{ p.phone }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('patients.detail', patient_id=p.id) }}" class="btn btn-sm btn-light border" title="View Profile"><i class="bi bi-eye"></i> Profile</a>
+            {% if current_user.has_role('admin', 'receptionist') %}
+            <a href="{{ url_for('patients.edit_patient', patient_id=p.id) }}" class="btn btn-sm btn-light border" title="Edit"><i class="bi bi-pencil"></i></a>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="empty-state">
+            <i class="bi bi-people"></i>
+            No patients found matching your criteria.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagination.pages > 1 %}
+  <div class="p-3 border-top d-flex justify-content-between align-items-center small">
+    <span class="text-muted">Showing page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} total)</span>
+    <div class="btn-group btn-group-sm">
+      {% if pagination.has_prev %}
+      <a class="btn btn-light border" href="{{ url_for('patients.list_patients', page=pagination.prev_num, q=q, category=category, department=department, sort=sort) }}">Prev</a>
+      {% endif %}
+      {% if pagination.has_next %}
+      <a class="btn btn-light border" href="{{ url_for('patients.list_patients', page=pagination.next_num, q=q, category=category, department=department, sort=sort) }}">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

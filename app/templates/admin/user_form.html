@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit User' if is_edit else 'Create User' }}{% endblock %}
+{% block page_heading %}{{ 'Edit User Account' if is_edit else 'Create System User' }}{% endblock %}
+
+{% block content %}
+<div class="chms-card mx-auto" style="max-width: 680px;">
+  <div class="chms-card-header">
+    <h2 class="chms-card-title">{{ 'Update Account: @' + target_user.username if is_edit else 'New Staff / Doctor / Admin Account' }}</h2>
+    <a href="{{ url_for('admin.users_list') }}" class="btn btn-sm btn-light border">Back</a>
+  </div>
+  <div class="p-4">
+    <form method="post" novalidate data-loading>
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-6">
+          {{ form.full_name.label(class="form-label small fw-semibold") }}
+          {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else "")) }}
+          {% for e in form.full_name.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        {% if not is_edit %}
+        <div class="col-md-6">
+          {{ form.username.label(class="form-label small fw-semibold") }}
+          {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else "")) }}
+          {% for e in form.username.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        {% endif %}
+        <div class="col-md-6">
+          {{ form.email.label(class="form-label small fw-semibold") }}
+          {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else "")) }}
+          {% for e in form.email.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          {{ form.role.label(class="form-label small fw-semibold") }}
+          {{ form.role(class="form-select") }}
+        </div>
+        <div class="col-md-6">
+          {% if is_edit %}
+            {{ form.new_password.label(class="form-label small fw-semibold") }}
+            {{ form.new_password(class="form-control" + (" is-invalid" if form.new_password.errors else "")) }}
+            {% for e in form.new_password.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+          {% else %}
+            {{ form.password.label(class="form-label small fw-semibold") }}
+            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else "")) }}
+            {% for e in form.password.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+          {% endif %}
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            {{ form.is_active(class="form-check-input") }}
+            {{ form.is_active.label(class="form-check-label small fw-medium") }}
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save User</button>
+        <a href="{{ url_for('admin.users_list') }}" class="btn btn-light border">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

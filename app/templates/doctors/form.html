@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Doctor' if is_edit else 'Add Doctor' }}{% endblock %}
+{% block page_heading %}{{ 'Edit Doctor: ' + doctor.doctor_code if is_edit else 'Add New Doctor' }}{% endblock %}
+
+{% block content %}
+<div class="chms-card mx-auto" style="max-width: 780px;">
+  <div class="chms-card-header">
+    <h2 class="chms-card-title">{{ 'Update Doctor Profile' if is_edit else 'New Doctor Profile' }}</h2>
+    <a href="{{ url_for('doctors.list_doctors') }}" class="btn btn-sm btn-light border">Back</a>
+  </div>
+  <div class="p-4">
+    <form method="post" novalidate data-loading>
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-6">
+          {{ form.name.label(class="form-label small fw-semibold") }}
+          {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+          {% for e in form.name.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          {{ form.qualification.label(class="form-label small fw-semibold") }}
+          {{ form.qualification(class="form-control" + (" is-invalid" if form.qualification.errors else "")) }}
+          {% for e in form.qualification.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          {{ form.specialization.label(class="form-label small fw-semibold") }}
+          {{ form.specialization(class="form-control" + (" is-invalid" if form.specialization.errors else "")) }}
+          {% for e in form.specialization.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-3">
+          {{ form.phone.label(class="form-label small fw-semibold") }}
+          {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else "")) }}
+          {% for e in form.phone.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-3">
+          {{ form.account_status.label(class="form-label small fw-semibold") }}
+          {{ form.account_status(class="form-select") }}
+        </div>
+        <div class="col-md-6">
+          {{ form.email.label(class="form-label small fw-semibold") }}
+          {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else "")) }}
+          {% for e in form.email.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          {{ form.user_id.label(class="form-label small fw-semibold") }}
+          {{ form.user_id(class="form-select") }}
+        </div>
+        <div class="col-md-4">
+          {{ form.availability_days.label(class="form-label small fw-semibold") }}
+          {{ form.availability_days(class="form-control") }}
+        </div>
+        <div class="col-md-3">
+          {{ form.availability_start.label(class="form-label small fw-semibold") }}
+          {{ form.availability_start(class="form-control", placeholder="09:00") }}
+        </div>
+        <div class="col-md-3">
+          {{ form.availability_end.label(class="form-label small fw-semibold") }}
+          {{ form.availability_end(class="form-control", placeholder="17:00") }}
+        </div>
+        <div class="col-md-2">
+          {{ form.slot_duration_minutes.label(class="form-label small fw-semibold") }}
+          {{ form.slot_duration_minutes(class="form-control") }}
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            {{ form.is_available(class="form-check-input") }}
+            {{ form.is_available.label(class="form-check-label small fw-medium") }}
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save Doctor</button>
+        <a href="{{ url_for('doctors.list_doctors') }}" class="btn btn-light border">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

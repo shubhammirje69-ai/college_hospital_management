@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Distribution History{% endblock %}
+{% block page_heading %}Medicine Distribution History{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="h5 fw-bold mb-0">Dispensed Medicine Log</h2>
+  <a href="{{ url_for('inventory.distribute_medicine') }}" class="btn btn-primary btn-sm"><i class="bi bi-bag-plus me-1"></i>Dispense Medicine</a>
+</div>
+
+<div class="chms-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search distribution ID, patient, medicine...">
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-primary btn-sm">Search</button>
+      <a href="{{ url_for('inventory.distributions_history') }}" class="btn btn-light border btn-sm">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="chms-card">
+  <div class="table-responsive">
+    <table class="table table-chms">
+      <thead><tr><th>Dist ID</th><th>Date</th><th>Patient</th><th>Medicine</th><th>Batch</th><th>Qty</th><th>Issued By</th></tr></thead>
+      <tbody>
+        {% for d in distributions %}
+        <tr>
+          <td class="fw-semibold">{{ d.distribution_code }}</td>
+          <td class="small">{{ d.distribution_date.strftime('%d-%b-%Y %H:%M') }}</td>
+          <td><a href="{{ url_for('patients.detail', patient_id=d.patient_id) }}" class="text-decoration-none fw-medium">{{ d.patient.full_name }}</a></td>
+          <td class="small fw-semibold">{{ d.medicine.name }}</td>
+          <td class="small">{{ d.batch.batch_number }}</td>
+          <td class="fw-bold">{{ d.quantity }} {{ d.medicine.unit }}</td>
+          <td class="small">{{ d.distributed_by.full_name if d.distributed_by else '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-state"><i class="bi bi-bag"></i>No medicine distributions recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

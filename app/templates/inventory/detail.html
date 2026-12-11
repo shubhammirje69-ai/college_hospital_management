@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ medicine.name }}{% endblock %}
+{% block page_heading %}{{ medicine.name }} ({{ medicine.medicine_code }}){% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="chms-card p-4 mb-4">
+      <span class="badge badge-soft-primary mb-2">{{ medicine.category }}</span>
+      <h2 class="h5 fw-bold mb-1">{{ medicine.name }}</h2>
+      <div class="text-muted small mb-3">Generic: {{ medicine.generic_name }}</div>
+      <dl class="row small mb-3">
+        <dt class="col-6 text-muted">Usable Stock</dt><dd class="col-6 fw-bold text-primary">{{ medicine.usable_stock }} {{ medicine.unit }}</dd>
+        <dt class="col-6 text-muted">Expired Stock</dt><dd class="col-6 fw-semibold text-danger">{{ medicine.expired_stock }} {{ medicine.unit }}</dd>
+        <dt class="col-6 text-muted">Min Stock Level</dt><dd class="col-6">{{ medicine.minimum_stock_level }} {{ medicine.unit }}</dd>
+        <dt class="col-6 text-muted">Manufacturer</dt><dd class="col-6">{{ medicine.manufacturer or '-' }}</dd>
+      </dl>
+      <a href="{{ url_for('inventory.list_medicines') }}" class="btn btn-sm btn-light border w-100">Back to Catalog</a>
+    </div>
+
+    {% if current_user.role == 'admin' %}
+    <div class="chms-card">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title"><i class="bi bi-box-arrow-in-down me-2 text-primary"></i>Record Incoming Batch</h3>
+      </div>
+      <div class="p-3">
+        <form method="post" action="{{ url_for('inventory.stock_in', med_id=medicine.id) }}" data-loading>
+          {{ batch_form.hidden_tag() }}
+          <div class="mb-2">
+            {{ batch_form.batch_number.label(class="form-label small fw-semibold") }}
+            {{ batch_form.batch_number(class="form-control form-control-sm", placeholder="e.g. B-PCM-26Z") }}
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              {{ batch_form.purchase_date.label(class="form-label small fw-semibold") }}
+              {{ batch_form.purchase_date(class="form-control form-control-sm", type="date") }}
+            </div>
+            <div class="col-6">
+              {{ batch_form.expiry_date.label(class="form-label small fw-semibold") }}
+              {{ batch_form.expiry_date(class="form-control form-control-sm", type="date") }}
+            </div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              {{ batch_form.quantity_received.label(class="form-label small fw-semibold") }}
+              {{ batch_form.quantity_received(class="form-control form-control-sm", min="1") }}
+            </div>
+            <div class="col-6">
+              {{ batch_form.unit_cost.label(class="form-label small fw-semibold") }}
+              {{ batch_form.unit_cost(class="form-control form-control-sm") }}
+            </div>
+          </div>
+          <div class="mb-3">
+            {{ batch_form.notes.label(class="form-label small fw-semibold") }}
+            {{ batch_form.notes(class="form-control form-control-sm", placeholder="Invoice or supplier ref") }}
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100">Add Stock Batch</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-8">
+    <div class="chms-card mb-4">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title">Batch-wise Inventory</h3>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-chms">
+          <thead><tr><th>Batch #</th><th>Purchased</th><th>Expiry</th><th>Received</th><th>Available</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for b in medicine.batches %}
+            <tr>
+              <td class="fw-semibold">{{ b.batch_number }}</td>
+              <td class="small">{{ b.purchase_date.strftime('%d-%b-%Y') }}</td>
+              <td class="small">{{ b.expiry_date.strftime('%d-%b-%Y') }}</td>
+              <td class="small">{{ b.quantity_received }}</td>
+              <td class="fw-bold">{{ b.quantity_available }}</td>
+              <td>
+                {% if b.is_expired %}<span class="badge badge-soft-danger">Expired</span>
+                {% elif b.days_to_expiry <= 45 %}<span class="badge badge-soft-warning">Expiring Soon</span>
+                {% else %}<span class="badge badge-soft-success">Valid</span>{% endif %}
+              </td>
+              <td class="text-end">
+                {% if current_user.role == 'admin' and b.is_expired and b.quantity_available > 0 %}
+                <form action="{{ url_for('inventory.write_off_batch', batch_id=b.id) }}" method="post">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Write off expired stock in batch {{ b.batch_number }}?">Write Off</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="empty-state">No batches recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="chms-card">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title">Stock Movement Audit Ledger</h3>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-chms">
+          <thead><tr><th>Date</th><th>Type</th><th>Batch</th><th>Qty</th><th>Balance After</th><th>Remarks</th></tr></thead>
+          <tbody>
+            {% for mv in movements %}
+            <tr>
+              <td class="small text-muted">{{ mv.created_at.strftime('%d-%b-%Y %H:%M') }}</td>
+              <td><span class="badge badge-soft-{{ 'success' if mv.movement_type == 'IN' else ('danger' if 'EXPIRED' in mv.movement_type else 'primary') }}">{{ mv.movement_type }}</span></td>
+              <td class="small">{{ mv.batch.batch_number }}</td>
+              <td class="fw-semibold">{{ mv.quantity }}</td>
+              <td class="small">{{ mv.balance_after }}</td>
+              <td class="small">{{ mv.remarks or '-' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="empty-state">No stock movements yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

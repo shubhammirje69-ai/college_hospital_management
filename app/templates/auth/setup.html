@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Initial Administrator Setup | CHMS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/chms.css') }}" rel="stylesheet">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card" style="max-width: 500px;">
+      <div class="text-center mb-4">
+        <div class="chms-brand-icon mx-auto mb-3" style="width:52px;height:52px;font-size:1.5rem;">
+          <i class="bi bi-shield-check"></i>
+        </div>
+        <h1 class="h4 fw-bold mb-1">CHMS First-Run Setup</h1>
+        <p class="text-muted small mb-0">Create the initial Administrator account to initialize the system.</p>
+      </div>
+
+      <form method="post" novalidate data-loading>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          {{ form.full_name.label(class="form-label small fw-semibold") }}
+          {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="e.g. Dr. Suresh Rao") }}
+          {% for e in form.full_name.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            {{ form.username.label(class="form-label small fw-semibold") }}
+            {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), placeholder="admin") }}
+            {% for e in form.username.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.email.label(class="form-label small fw-semibold") }}
+            {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="admin@college.edu.in") }}
+            {% for e in form.email.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+          </div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            {{ form.password.label(class="form-label small fw-semibold") }}
+            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Min 8 characters") }}
+            {% for e in form.password.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.confirm_password.label(class="form-label small fw-semibold") }}
+            {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), placeholder="Repeat password") }}
+            {% for e in form.confirm_password.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+          </div>
+        </div>
+        <div class="form-check p-3 bg-light rounded border mb-3 ps-5">
+          {{ form.seed_demo(class="form-check-input") }}
+          {{ form.seed_demo.label(class="form-check-label small fw-medium") }}
+          <div class="text-muted" style="font-size:0.75rem;">Adds synthetic VTU students, staff, doctors, medicines, and sample consultations for evaluation.</div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+          <i class="bi bi-check2-circle me-1"></i> Initialize CHMS
+        </button>
+      </form>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/chms.js') }}"></script>
+</body>
+</html>

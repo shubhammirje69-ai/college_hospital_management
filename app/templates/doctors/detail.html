@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ doctor.name }}{% endblock %}
+{% block page_heading %}Doctor Profile — {{ doctor.doctor_code }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="chms-card p-4">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="badge badge-soft-secondary">{{ doctor.doctor_code }}</span>
+        {% if doctor.is_available %}<span class="badge badge-soft-success">Available</span>
+        {% else %}<span class="badge badge-soft-danger">Unavailable</span>{% endif %}
+      </div>
+      <h2 class="h4 fw-bold mb-1">{{ doctor.name }}</h2>
+      <div class="text-primary fw-medium small mb-1">{{ doctor.specialization }}</div>
+      <div class="text-muted small mb-3">{{ doctor.qualification }}</div>
+      <dl class="row small mb-3">
+        <dt class="col-5 text-muted">Schedule</dt><dd class="col-7">{{ doctor.availability_days }}</dd>
+        <dt class="col-5 text-muted">Hours</dt><dd class="col-7">{{ doctor.availability_start }} – {{ doctor.availability_end }}</dd>
+        <dt class="col-5 text-muted">Slot Length</dt><dd class="col-7">{{ doctor.slot_duration_minutes }} mins</dd>
+        <dt class="col-5 text-muted">Phone</dt><dd class="col-7">{{ doctor.phone }}</dd>
+        <dt class="col-5 text-muted">Email</dt><dd class="col-7 text-break">{{ doctor.email }}</dd>
+        <dt class="col-5 text-muted">Total Visits</dt><dd class="col-7 fw-semibold">{{ total_consultations }}</dd>
+      </dl>
+
+      <div class="d-grid gap-2">
+        {% if current_user.role == 'admin' or (current_user.role == 'doctor' and doctor.user_id == current_user.id) %}
+        <form action="{{ url_for('doctors.toggle_availability', doctor_id=doctor.id) }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-primary btn-sm w-100">
+            <i class="bi bi-toggle-on me-1"></i>Toggle Availability
+          </button>
+        </form>
+        {% endif %}
+        {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('doctors.edit_doctor', doctor_id=doctor.id) }}" class="btn btn-light border btn-sm">Edit Doctor Profile</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="chms-card mb-4">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title">Upcoming Appointments</h3>
+      </div>
+      <div class="table-responsive">
+        {% if upcoming_appointments %}
+        <table class="table table-chms">
+          <thead><tr><th>Date & Slot</th><th>Patient</th><th>Reason</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for a in upcoming_appointments %}
+            <tr>
+              <td class="small fw-semibold">{{ a.appointment_date.strftime('%d-%b-%Y') }} • {{ a.time_slot }}</td>
+              <td><a href="{{ url_for('patients.detail', patient_id=a.patient_id) }}" class="text-decoration-none fw-medium">{{ a.patient.full_name }}</a></td>
+              <td class="small">{{ a.reason }}</td>
+              <td><span class="badge badge-soft-primary">{{ a.status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><i class="bi bi-calendar"></i>No upcoming appointments.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if can_view_clinical %}
+    <div class="chms-card">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title">Consultation History</h3>
+      </div>
+      <div class="table-responsive">
+        {% if consultations %}
+        <table class="table table-chms">
+          <thead><tr><th>Visit ID</th><th>Date</th><th>Patient</th><th>Diagnosis</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for v in consultations %}
+            <tr>
+              <td><a href="{{ url_for('consultations.detail', visit_id=v.id) }}" class="fw-semibold text-decoration-none">{{ v.visit_code }}</a></td>
+              <td class="small">{{ v.visit_datetime.strftime('%d-%b-%Y') }}</td>
+              <td class="small">{{ v.patient.full_name }}</td>
+              <td class="small">{{ v.diagnosis or 'Pending' }}</td>
+              <td><span class="badge badge-soft-success">{{ v.consultation_status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><i class="bi bi-clipboard2-pulse"></i>No consultations recorded yet.</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

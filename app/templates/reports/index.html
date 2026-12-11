@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Reports & Analytics{% endblock %}
+{% block page_heading %}Hospital Reports & Analytics{% endblock %}
+
+{% block content %}
+<div class="chms-card p-3 mb-4 no-print">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Report Type</label>
+      <select name="type" class="form-select form-select-sm">
+        {% for key, label in report_types %}
+        <option value="{{ key }}" {% if data.report_type == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Start Date</label>
+      <input type="date" name="start_date" value="{{ start_date.strftime('%Y-%m-%d') }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">End Date</label>
+      <input type="date" name="end_date" value="{{ end_date.strftime('%Y-%m-%d') }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-4 d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-bar-chart me-1"></i>Generate</button>
+      <a href="{{ url_for('reports.export_pdf', type=data.report_type, start_date=start_date.strftime('%Y-%m-%d'), end_date=end_date.strftime('%Y-%m-%d')) }}" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-pdf me-1"></i>PDF</a>
+      <a href="{{ url_for('reports.export_csv', type=data.report_type, start_date=start_date.strftime('%Y-%m-%d'), end_date=end_date.strftime('%Y-%m-%d')) }}" class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+      <button type="button" onclick="window.print()" class="btn btn-light border btn-sm"><i class="bi bi-printer me-1"></i>Print</button>
+    </div>
+  </form>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-12">
+    <div class="chms-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="h5 fw-bold mb-0">{{ data.title }}</h2>
+          <small class="text-muted">Period: {{ start_date.strftime('%d-%b-%Y') }} to {{ end_date.strftime('%d-%b-%Y') }}</small>
+        </div>
+        <span class="badge badge-soft-primary">{{ data.rows|length }} record(s)</span>
+      </div>
+      <div style="max-height: 310px;">
+        <canvas id="reportChart" height="100"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-12">
+    <div class="chms-card">
+      <div class="chms-card-header">
+        <h3 class="chms-card-title">Detailed Data Table</h3>
+      </div>
+      <div class="table-responsive">
+        {% if data.rows %}
+        <table class="table table-chms">
+          <thead>
+            <tr>
+              {% for h in data.headers %}<th>{{ h }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in data.rows %}
+            <tr>
+              {% for cell in row %}<td>{{ cell }}</td>{% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><i class="bi bi-file-bar-graph"></i>No matching data found for this reporting period.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const labels = {{ data.chart_labels | tojson }};
+const values = {{ data.chart_values | tojson }};
+const cType = {{ data.chart_type | tojson }};
+const palette = ['#2563EB', '#0EA5E9', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#64748B', '#14B8A6'];
+
+new Chart(document.getElementById('reportChart'), {
+  type: cType,
+  data: {
+    labels: labels.length ? labels : ['No Data'],
+    datasets: [{
+      label: {{ data.title | tojson }},
+      data: values.length ? values : [0],
+      backgroundColor: cType === 'doughnut' ? palette : 'rgba(37, 99, 235, 0.85)',
+      borderColor: '#2563EB',
+      fill: cType === 'line',
+      tension: 0.25,
+      borderRadius: cType === 'bar' ? 6 : 0
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: cType === 'doughnut', position: 'right' } },
+    scales: cType === 'doughnut' ? {} : { y: { beginAtZero: true, ticks: { precision: 0 } } }
+  }
+});
+</script>
+{% endblock %}

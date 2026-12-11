@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Patient' if is_edit else 'Register Patient' }}{% endblock %}
+{% block page_heading %}{{ 'Edit Patient: ' + patient.patient_code if is_edit else 'New Patient Registration' }}{% endblock %}
+
+{% block content %}
+<div class="chms-card mx-auto" style="max-width: 860px;">
+  <div class="chms-card-header">
+    <h2 class="chms-card-title"><i class="bi bi-person-vcard me-2 text-primary"></i>{{ 'Update Patient Details' if is_edit else 'Campus Patient Registration Form' }}</h2>
+    <a href="{{ url_for('patients.detail', patient_id=patient.id) if is_edit else url_for('patients.list_patients') }}" class="btn btn-sm btn-light border">Back</a>
+  </div>
+  <div class="p-4">
+    <form method="post" novalidate data-loading>
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-4">
+          {{ form.category.label(class="form-label small fw-semibold") }}
+          {{ form.category(class="form-select", id="patientCategory") }}
+        </div>
+        <div class="col-md-8">
+          {{ form.full_name.label(class="form-label small fw-semibold") }}
+          {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else "")) }}
+          {% for e in form.full_name.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+
+        <div class="col-md-4 student-field">
+          {{ form.usn.label(class="form-label small fw-semibold") }}
+          {{ form.usn(class="form-control" + (" is-invalid" if form.usn.errors else ""), placeholder="e.g. 1SV24CB001") }}
+          {% for e in form.usn.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-4 staff-field">
+          {{ form.employee_id.label(class="form-label small fw-semibold") }}
+          {{ form.employee_id(class="form-control" + (" is-invalid" if form.employee_id.errors else ""), placeholder="e.g. EMP-FAC-104") }}
+          {% for e in form.employee_id.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-4">
+          {{ form.department.label(class="form-label small fw-semibold") }}
+          {{ form.department(class="form-select") }}
+        </div>
+
+        <div class="col-md-3 student-field">
+          {{ form.semester.label(class="form-label small fw-semibold") }}
+          {{ form.semester(class="form-control" + (" is-invalid" if form.semester.errors else ""), placeholder="1–8") }}
+          {% for e in form.semester.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-3">
+          {{ form.phone.label(class="form-label small fw-semibold") }}
+          {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""), placeholder="+91-...") }}
+          {% for e in form.phone.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          {{ form.email.label(class="form-label small fw-semibold") }}
+          {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else "")) }}
+          {% for e in form.email.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+
+        <div class="col-md-4">
+          {{ form.date_of_birth.label(class="form-label small fw-semibold") }}
+          {{ form.date_of_birth(class="form-control", type="date") }}
+        </div>
+        <div class="col-md-4">
+          {{ form.gender.label(class="form-label small fw-semibold") }}
+          {{ form.gender(class="form-select") }}
+        </div>
+        <div class="col-md-4">
+          {{ form.blood_group.label(class="form-label small fw-semibold") }}
+          {{ form.blood_group(class="form-select") }}
+        </div>
+
+        <div class="col-md-6">
+          {{ form.allergies.label(class="form-label small fw-semibold") }}
+          {{ form.allergies(class="form-control", placeholder="Drug or food allergies (if any)") }}
+        </div>
+        <div class="col-md-6">
+          {{ form.address.label(class="form-label small fw-semibold") }}
+          {{ form.address(class="form-control", placeholder="Hostel room or residential address") }}
+        </div>
+
+        <div class="col-md-6">
+          {{ form.emergency_contact_name.label(class="form-label small fw-semibold") }}
+          {{ form.emergency_contact_name(class="form-control") }}
+        </div>
+        <div class="col-md-6">
+          {{ form.emergency_contact_phone.label(class="form-label small fw-semibold") }}
+          {{ form.emergency_contact_phone(class="form-control") }}
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ 'Save Changes' if is_edit else 'Register Patient' }}</button>
+        <a href="{{ url_for('patients.list_patients') }}" class="btn btn-light border">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const catSelect = document.getElementById('patientCategory');
+function syncCategoryFields() {
+  const val = catSelect.value;
+  document.querySelectorAll('.student-field').forEach(el => {
+    el.style.display = val === 'Student' ? '' : 'none';
+  });
+  document.querySelectorAll('.staff-field').forEach(el => {
+    el.style.display = (val === 'Teaching Staff' || val === 'Non-Teaching Staff') ? '' : 'none';
+  });
+}
+catSelect.addEventListener('change', syncCategoryFields);
+syncCategoryFields();
+</script>
+{% endblock %}

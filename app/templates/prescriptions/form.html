@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Draft Prescription' if is_edit else 'Create Prescription' }}{% endblock %}
+{% block page_heading %}{{ 'Edit Draft: ' + rx.prescription_code if is_edit else 'New Digital Prescription' }}{% endblock %}
+
+{% block content %}
+<div class="chms-card mx-auto" style="max-width: 1020px;">
+  <div class="chms-card-header">
+    <div>
+      <h2 class="chms-card-title"><i class="bi bi-file-earmark-medical me-2 text-primary"></i>Digital Prescription Builder</h2>
+      <small class="text-muted">Patient: <strong>{{ visit.patient.full_name }}</strong> ({{ visit.patient.patient_code }}) • Doctor: <strong>{{ visit.doctor.name }}</strong></small>
+    </div>
+    <a href="{{ url_for('consultations.detail', visit_id=visit.id) }}" class="btn btn-sm btn-light border">Back to Visit</a>
+  </div>
+  <div class="p-4">
+    <form method="post" id="rxForm" novalidate>
+      {{ form.hidden_tag() }}
+      <input type="hidden" name="action_mode" id="actionModeInput" value="draft">
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          {{ form.diagnosis.label(class="form-label small fw-semibold") }}
+          {{ form.diagnosis(class="form-control" + (" is-invalid" if form.diagnosis.errors else ""), placeholder="Confirmed or provisional diagnosis") }}
+          {% for e in form.diagnosis.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          {{ form.general_instructions.label(class="form-label small fw-semibold") }}
+          {{ form.general_instructions(class="form-control", rows=2, placeholder="Diet, hydration, rest, or follow-up instructions") }}
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h3 class="h6 fw-bold mb-0">Prescribed Medicines</h3>
+        <button type="button" id="addMedicineRowBtn" class="btn btn-sm btn-outline-primary">
+          <i class="bi bi-plus-circle me-1"></i>Add Medicine Row
+        </button>
+      </div>
+
+      <div class="table-responsive border rounded mb-4">
+        <table class="table table-sm align-middle mb-0" id="rxItemsTable">
+          <thead class="table-light small">
+            <tr>
+              <th style="min-width:190px;">Inventory Select</th>
+              <th style="min-width:170px;">Medicine Name *</th>
+              <th style="min-width:100px;">Dosage *</th>
+              <th style="min-width:130px;">Frequency *</th>
+              <th style="min-width:100px;">Duration *</th>
+              <th style="width:75px;">Qty *</th>
+              <th style="min-width:140px;">Instructions</th>
+              <th style="width:45px;"></th>
+            </tr>
+          </thead>
+          <tbody id="rxItemsBody">
+            {% if existing_items %}
+              {% for item in existing_items %}
+              <tr class="rx-item-row">
+                <td>
+                  <select name="item_medicine_id[]" class="form-select form-select-sm med-picker">
+                    <option value="">-- Custom / External --</option>
+                    {% for m in medicines %}
+                    <option value="{{ m.id }}" data-name="{{ m.name }}" {% if item.medicine_id == m.id %}selected{% endif %}>{{ m.name }} (Avail: {{ m.usable_stock }})</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td><input type="text" name="item_medicine_name[]" value="{{ item.medicine_name }}" class="form-control form-control-sm med-name-input" required></td>
+                <td><input type="text" name="item_dosage[]" value="{{ item.dosage }}" class="form-control form-control-sm" required></td>
+                <td><input type="text" name="item_frequency[]" value="{{ item.frequency }}" class="form-control form-control-sm" required></td>
+                <td><input type="text" name="item_duration[]" value="{{ item.duration }}" class="form-control form-control-sm" required></td>
+                <td><input type="number" name="item_quantity[]" value="{{ item.quantity }}" min="1" class="form-control form-control-sm" required></td>
+                <td><input type="text" name="item_instructions[]" value="{{ item.instructions or '' }}" class="form-control form-control-sm"></td>
+                <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-row-btn"><i class="bi bi-trash"></i></button></td>
+              </tr>
+              {% endfor %}
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <button type="submit" onclick="document.getElementById('actionModeInput').value='draft'" class="btn btn-outline-primary">
+          <i class="bi bi-save me-1"></i>Save as Draft
+        </button>
+        <button type="submit" onclick="document.getElementById('actionModeInput').value='finalize'" class="btn btn-primary">
+          <i class="bi bi-check2-circle me-1"></i>Save & Finalize Prescription
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<template id="rxRowTemplate">
+  <tr class="rx-item-row">
+    <td>
+      <select name="item_medicine_id[]" class="form-select form-select-sm med-picker">
+        <option value="">-- Custom / External --</option>
+        {% for m in medicines %}
+        <option value="{{ m.id }}" data-name="{{ m.name }}">{{ m.name }} (Avail: {{ m.usable_stock }})</option>
+        {% endfor %}
+      </select>
+    </td>
+    <td><input type="text" name="item_medicine_name[]" class="form-control form-control-sm med-name-input" placeholder="e.g. Paracetamol 500mg" required></td>
+    <td><input type="text" name="item_dosage[]" class="form-control form-control-sm" placeholder="500 mg" required></td>
+    <td><input type="text" name="item_frequency[]" class="form-control form-control-sm" placeholder="1-0-1" required></td>
+    <td><input type="text" name="item_duration[]" class="form-control form-control-sm" placeholder="3 days" required></td>
+    <td><input type="number" name="item_quantity[]" value="6" min="1" class="form-control form-control-sm" required></td>
+    <td><input type="text" name="item_instructions[]" class="form-control form-control-sm" placeholder="After food"></td>
+    <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-row-btn"><i class="bi bi-trash"></i></button></td>
+  </tr>
+</template>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const tbody = document.getElementById('rxItemsBody');
+const tpl = document.getElementById('rxRowTemplate');
+
+function bindRowEvents(row) {
+  const picker = row.querySelector('.med-picker');
+  const nameInput = row.querySelector('.med-name-input');
+  picker.addEventListener('change', () => {
+    const opt = picker.options[picker.selectedIndex];
+    if (opt && opt.dataset.name) {
+      nameInput.value = opt.dataset.name;
+    }
+  });
+  row.querySelector('.remove-row-btn').addEventListener('click', () => {
+    if (tbody.querySelectorAll('.rx-item-row').length > 1) {
+      row.remove();
+    }
+  });
+}
+
+function addRow() {
+  const frag = tpl.content.cloneNode(true);
+  const row = frag.querySelector('tr');
+  bindRowEvents(row);
+  tbody.appendChild(row);
+}
+
+document.getElementById('addMedicineRowBtn').addEventListener('click', addRow);
+tbody.querySelectorAll('.rx-item-row').forEach(bindRowEvents);
+if (tbody.querySelectorAll('.rx-item-row').length === 0) {
+  addRow();
+}
+</script>
+{% endblock %}
